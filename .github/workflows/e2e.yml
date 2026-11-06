@@ -249,6 +249,11 @@ jobs:
           pkill -f "react-native start" || true
           pkill -f qemu-system || true
 
+      - name: Generate Allure report
+        if: always()
+        continue-on-error: true
+        run: cd NodeMobile && npx allure generate allure-results -o allure-report --clean
+
       - name: Publish test summary
         if: always()
         run: |
@@ -264,6 +269,7 @@ jobs:
           path: |
             NodeMobile/artifacts
             NodeMobile/reports
+            NodeMobile/allure-report
             ${{ runner.temp }}/emulator.log
             ${{ runner.temp }}/metro.log
             ${{ runner.temp }}/diag
