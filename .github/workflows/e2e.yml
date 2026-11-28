@@ -256,6 +256,24 @@ jobs:
           node scripts/junit-summary.js "Jest API + unit" reports/junit/unit-results.xml >> "$GITHUB_STEP_SUMMARY"
           node scripts/junit-summary.js "Detox E2E" reports/junit/e2e-results.xml >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Generate Allure report
+        if: always()
+        run: |
+          cd NodeMobile
+          if [ -d reports/allure-results ]; then
+            npx allure generate reports/allure-results
+          else
+            echo "No Allure results to report"
+          fi
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-e2e
+          path: NodeMobile/reports/allure-report
+          if-no-files-found: ignore
+
       - name: Upload artifacts and reports
         if: always()
         uses: actions/upload-artifact@v4

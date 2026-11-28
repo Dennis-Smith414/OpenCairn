@@ -11,7 +11,10 @@ module.exports = {
     'detox/runners/jest/reporter',
     ['jest-junit', { outputDirectory: 'reports/junit', outputName: 'e2e-results.xml' }],
   ],
-  testEnvironment: 'detox/runners/jest/testEnvironment',
+  testEnvironment: '<rootDir>/e2e/allureEnvironment.js',
+  testEnvironmentOptions: {
+    resultsDir: 'reports/allure-results',
+  },
   setupFiles: ['<rootDir>/e2e/setup-env.js'],
   setupFilesAfterEnv: ['<rootDir>/e2e/setup-after-env.js'],
   verbose: true,
