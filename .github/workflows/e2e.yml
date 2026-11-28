@@ -103,6 +103,8 @@ jobs:
             git clone --depth 1 --branch docker-test-stack \
             git@github.com:Dennis-Smith414/OpenCairnDatabase.git backend-stack
           cd backend-stack
+          # Clear containers a cancelled earlier run left holding :5102.
+          docker compose down -v --remove-orphans || true
           docker compose up -d --build
           echo "Waiting for backend health on :5102 ..."
           for i in $(seq 1 40); do
@@ -255,6 +257,24 @@ jobs:
           cd NodeMobile
           node scripts/junit-summary.js "Jest API + unit" reports/junit/unit-results.xml >> "$GITHUB_STEP_SUMMARY"
           node scripts/junit-summary.js "Detox E2E" reports/junit/e2e-results.xml >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate Allure report
+        if: always()
+        run: |
+          cd NodeMobile
+          if [ -d reports/allure-results ]; then
+            npx allure generate reports/allure-results
+          else
+            echo "No Allure results to report"
+          fi
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report-e2e
+          path: NodeMobile/reports/allure-report
+          if-no-files-found: ignore
 
       - name: Upload artifacts and reports
         if: always()

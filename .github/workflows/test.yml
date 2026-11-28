@@ -26,6 +26,24 @@ jobs:
           CI: true
           API_BASE: ${{ secrets.API_BASE }}
 
+      - name: Generate Allure report
+        if: always()
+        run: |
+          cd NodeMobile
+          if [ -d reports/allure-results ]; then
+            npx allure generate reports/allure-results
+          else
+            echo "No Allure results to report"
+          fi
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: NodeMobile/reports/allure-report
+          if-no-files-found: ignore
+
       - name: Upload unit test report
         if: always()
         uses: actions/upload-artifact@v4
