@@ -249,6 +249,11 @@ jobs:
           pkill -f "react-native start" || true
           pkill -f qemu-system || true
 
+      - name: Attach Detox screenshots/video/logs to Allure results
+        if: always()
+        continue-on-error: true
+        run: cd NodeMobile && node scripts/allure-attach-detox.js artifacts allure-results
+
       - name: Generate Allure report
         if: always()
         continue-on-error: true
