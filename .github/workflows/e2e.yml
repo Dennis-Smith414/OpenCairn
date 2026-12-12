@@ -266,6 +266,19 @@ jobs:
           node scripts/junit-summary.js "Jest API + unit" reports/junit/unit-results.xml >> "$GITHUB_STEP_SUMMARY"
           node scripts/junit-summary.js "Detox E2E" reports/junit/e2e-results.xml >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Point to the Allure report in the run summary
+        if: always()
+        run: |
+          echo 'Allure report - download the **allure-report** artifact below, unzip it and open it with `npx allure open allure-report`.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: NodeMobile/allure-report
+          if-no-files-found: ignore
+
       - name: Upload artifacts and reports
         if: always()
         uses: actions/upload-artifact@v4
