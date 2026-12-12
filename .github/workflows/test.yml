@@ -17,6 +17,32 @@ jobs:
         with:
           node-version: 20
 
+      # Same hermetic backend the e2e job uses (private repo, deploy key) so the
+      # API tests never touch prod.
+      - name: Bring up hermetic backend (postgis + backend + seed)
+        env:
+          BACKEND_SSH_KEY: ${{ secrets.BACKEND_SSH_KEY }}
+          SEED_EMAIL: ${{ secrets.TEST_EMAIL }}
+          SEED_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+        run: |
+          install -m 700 -d "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$BACKEND_SSH_KEY" > "$RUNNER_TEMP/ssh/key"
+          chmod 600 "$RUNNER_TEMP/ssh/key"
+          GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/ssh/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
+            git clone --depth 1 --branch docker-test-stack \
+            git@github.com:Dennis-Smith414/OpenCairnDatabase.git backend-stack
+          cd backend-stack
+          docker compose up -d --build
+          echo "Waiting for backend health on :5102 ..."
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:5102/api/health >/dev/null; then
+              echo "backend healthy"; break
+            fi
+            sleep 3
+            [ "$i" = "40" ] && { echo "backend never became healthy"; docker compose logs; exit 1; }
+          done
+          docker compose run --rm seed
+
       - name: Install dependencies
         run: cd NodeMobile && npm install
 
@@ -24,7 +50,14 @@ jobs:
         run: cd NodeMobile && npm test
         env:
           CI: true
-          API_BASE: ${{ secrets.API_BASE }}
+          API_BASE: http://localhost:5102
+          TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+
+      - name: Tear down backend stack
+        if: always()
+        run: |
+          if [ -d backend-stack ]; then cd backend-stack && docker compose down -v || true; fi
 
       - name: Generate Allure report
         if: always()
