@@ -59,6 +59,10 @@ jobs:
         run: |
           if [ -d backend-stack ]; then cd backend-stack && docker compose down -v || true; fi
 
+      - name: Publish test summary
+        if: always()
+        run: cd NodeMobile && node scripts/junit-summary.js "Jest API + unit" reports/junit/unit-results.xml >> "$GITHUB_STEP_SUMMARY"
+
       - name: Generate Allure report
         if: always()
         continue-on-error: true
