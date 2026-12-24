@@ -165,6 +165,10 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           # fresh AVD can boot to a locked screen that hides the app
           adb shell wm dismiss-keyguard || true
+          # Detox build leaves the device idle 7-9 min; an asleep display grants
+          # no window focus and Espresso fails. 6.6min build passed, 7.9+ failed.
+          adb shell svc power stayon true
+          adb shell settings put system screen_off_timeout 2147483647
           echo "Waiting for window manager to grant focus to something ..."
           for i in $(seq 1 30); do
             FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus=')"
