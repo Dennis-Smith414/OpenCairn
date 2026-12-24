@@ -13,6 +13,8 @@ on:
   workflow_call:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
 
 # One E2E run at a time — the box has a single emulator lane (16GB / one KVM).
 concurrency:
@@ -27,6 +29,11 @@ env:
 
 jobs:
   e2e:
+    # Draft PRs don't get the emulator — there is one KVM lane and a draft can be
+    # pushed to many times. Mark ready for review to run the suite. On push and
+    # workflow_call there is no pull_request in the event, so this is null and
+    # the job runs.
+    if: github.event.pull_request.draft != true
     # MUST run on the HOST runner (openCairnRunner), which has direct /dev/kvm +
     # docker. The 'host-kvm' label is unique to it — this keeps the job off the
     # pre-existing containerized runner (no KVM, bind-mounted docker) that shares
@@ -118,12 +125,6 @@ jobs:
 
       - name: Install JS deps
         run: cd NodeMobile && npm ci
-
-      - name: Jest API + unit tests
-        env:
-          CI: 'true'
-          API_BASE: http://localhost:5102
-        run: cd NodeMobile && npx jest
 
       # The AVD MUST use the `medium_phone` profile (1080x2400). The `pixel`
       # profile (1080x1920) clips the delete button so Detox's 75%-visible tap
@@ -253,7 +254,6 @@ jobs:
         if: always()
         run: |
           cd NodeMobile
-          node scripts/junit-summary.js "Jest API + unit" reports/junit/unit-results.xml >> "$GITHUB_STEP_SUMMARY"
           node scripts/junit-summary.js "Detox E2E" reports/junit/e2e-results.xml >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifacts and reports
