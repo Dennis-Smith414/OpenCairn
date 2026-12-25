@@ -1,7 +1,6 @@
 // src/lib/uploadGpx.ts
 import RNFS from "react-native-fs";
-import { getBaseUrl } from "./api";
-import { OFFLINE_API_BASE } from "../config/env";
+import { getBaseUrl, isOfflineBase } from "./api";
 
 /** Low-level: build FormData for a local file URI. */
 function buildGpxFormData(fileUri: string) {
@@ -32,7 +31,7 @@ export async function uploadGpxToExistingRoute(
   const API_BASE = getBaseUrl();
 
   // OFFLINE: not supported (matches old offline gpx.js behavior)
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     throw new Error(
       "GPX upload is not supported in offline mode. Upload GPX to the online server instead."
     );
@@ -74,7 +73,7 @@ export async function uploadGpxToExistingRoute(
 export async function uploadGpxAndCreateRoute(fileUri: string, token: string) {
   const API_BASE = getBaseUrl();
 
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     throw new Error(
       "GPX upload is not supported in offline mode. Upload GPX to the online server instead."
     );

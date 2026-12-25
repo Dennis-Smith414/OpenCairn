@@ -1,6 +1,5 @@
 // src/lib/favorites.ts
-import { getBaseUrl } from "./api";
-import { OFFLINE_API_BASE } from "../config/env";
+import { getBaseUrl, isOfflineBase } from "./api";
 import {
   getFavoriteRouteIdsOffline,
   addFavoriteRouteOffline,
@@ -41,7 +40,7 @@ export async function getFavorites(token: string): Promise<number[]> {
   const API_BASE = getBaseUrl();
 
   // OFFLINE path → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(
@@ -84,7 +83,7 @@ export async function addToFavorites(
   const API_BASE = getBaseUrl();
 
   // OFFLINE path
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(
@@ -124,7 +123,7 @@ export async function removeFromFavorites(
   const API_BASE = getBaseUrl();
 
   // OFFLINE path
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(

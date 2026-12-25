@@ -1,6 +1,5 @@
 // src/lib/waypoints.ts
-import { getBaseUrl } from "./api";
-import { OFFLINE_API_BASE } from "../config/env";
+import { getBaseUrl, isOfflineBase } from "./api";
 import {
   fetchWaypointsByRouteOffline,
   fetchWaypointOffline,
@@ -26,10 +25,6 @@ export interface Waypoint {
 }
 
 /* ---------- MODE DETECTION + JWT HELPERS ---------- */
-
-function isOfflineBase(apiBase: string): boolean {
-  return apiBase === OFFLINE_API_BASE;
-}
 
 interface JwtPayload {
   id?: number;

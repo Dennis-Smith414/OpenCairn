@@ -1,6 +1,5 @@
 // src/lib/comments.ts
-import { getBaseUrl } from "./api";
-import { OFFLINE_API_BASE } from "../config/env";
+import { getBaseUrl, isOfflineBase } from "./api";
 import {
   fetchRouteCommentsOffline,
   fetchWaypointCommentsOffline,
@@ -14,10 +13,6 @@ type CommentKind = "waypoint" | "route";
 type RateValue = -1 | 0 | 1;
 
 // ---------- MODE DETECTION ----------
-
-function isOfflineBase(apiBase: string): boolean {
-  return apiBase === OFFLINE_API_BASE;
-}
 
 interface JwtPayload {
   id?: number;

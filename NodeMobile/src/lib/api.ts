@@ -39,6 +39,16 @@ export function getBaseUrl() {
 }
 
 /**
+ * Offline mode is signalled by pointing the base URL at OFFLINE_API_BASE, which
+ * is a sentinel rather than a real endpoint — OfflineContext sets it via
+ * setApiBase() and nothing ever fetches it. Shared so every caller spells the
+ * check the same way.
+ */
+export function isOfflineBase(apiBase: string): boolean {
+  return apiBase === OFFLINE_API_BASE;
+}
+
+/**
  * GET /api/routes/:id/gpx
  * Returns FeatureCollection (shared online/offline)
  */
@@ -46,7 +56,7 @@ export async function fetchRouteGeo(id: number) {
   const base = getBase();
 
   // OFFLINE → SQLite (React Native DB)
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     // Use the offline helper instead of HTTP
     return await getRouteGeoOffline(id);
   }
@@ -71,7 +81,7 @@ export async function fetchRouteGeo(id: number) {
 export async function fetchUserRoutes(token: string) {
   const base = getBase();
   // Offline DB: don't even try, just return safe shape
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     return { ok: false, offline: true, routes: [] };
   }
   const res = await fetch(`${base}/api/users/me/routes`, {
@@ -85,7 +95,7 @@ export async function fetchUserRoutes(token: string) {
 
 export async function fetchUserWaypoints(token: string) {
   const base = getBase();
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     return { ok: false, offline: true, waypoints: [] };
   }
   const res = await fetch(`${base}/api/users/me/waypoints`, {
@@ -99,7 +109,7 @@ export async function fetchUserWaypoints(token: string) {
 
 export async function fetchUserComments(token: string) {
   const base = getBase();
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     return { ok: false, offline: true, comments: [] };
   }
   const res = await fetch(`${base}/api/users/me/comments`, {
@@ -113,7 +123,7 @@ export async function fetchUserComments(token: string) {
 
 export async function fetchCurrentUser(token: string) {
   const base = getBase();
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     // In offline mode we simply can't load the profile.
     // Returning null makes it easy for the UI to hide account-specific stuff.
     return null;

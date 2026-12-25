@@ -1,8 +1,7 @@
 // src/lib/ratings.ts
 // Shared ratings API: automatically routes to online HTTP or offline SQLite.
 
-import { getBaseUrl } from "./api";
-import { OFFLINE_API_BASE } from "../config/env";
+import { getBaseUrl, isOfflineBase } from "./api";
 import {
   getWaypointRatingOffline,
   setWaypointRatingOffline,
@@ -47,7 +46,7 @@ export async function fetchWaypointRating(waypointId: number, token?: string) {
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     return getWaypointRatingOffline(waypointId, user?.id ?? null);
   }
@@ -86,7 +85,7 @@ export async function submitWaypointVote(
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(
@@ -137,7 +136,7 @@ export async function fetchRouteRating(routeId: number, token?: string) {
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     return getRouteRatingOffline(routeId, user?.id ?? null);
   }
@@ -176,7 +175,7 @@ export async function submitRouteVote(
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(
@@ -232,7 +231,7 @@ export async function fetchCommentRating(commentId: number, token?: string) {
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     return getCommentRatingOffline(commentId, user?.id ?? null);
   }
@@ -271,7 +270,7 @@ export async function submitCommentVote(
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(
