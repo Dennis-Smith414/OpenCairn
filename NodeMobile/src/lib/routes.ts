@@ -1,8 +1,7 @@
 // src/lib/routes.ts
 
-import { getBaseUrl, safeJson } from "./api";
+import { getBaseUrl, safeJson, isOfflineBase } from "./api";
 import { uploadGpxToExistingRoute } from "./uploadGpx";
-import { OFFLINE_API_BASE } from "../config/env";
 import {
   listRoutesOffline,
   getRouteDetailOffline,
@@ -64,7 +63,7 @@ export async function fetchRouteList() {
   const base = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     const result = await listRoutesOffline();
     return result.items as Route[];
   }
@@ -90,7 +89,7 @@ export async function createRoute(
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id || !user.username) {
       throw new Error(
@@ -129,7 +128,7 @@ export async function deleteRoute(routeId: number, token: string) {
   const API_BASE = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     const user = decodeUserFromToken(token);
     if (!user?.id) {
       throw new Error(
@@ -165,7 +164,7 @@ export async function updateRoute(
   const API_BASE = getBaseUrl();
 
   // OFFLINE → disallow editing (matches createRoute pattern)
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     throw new Error("Route editing is only available while online.");
   }
 
@@ -195,7 +194,7 @@ export async function deleteRouteGpxByName(
 ): Promise<{ ok: boolean; deletedCount: number }> {
   const API_BASE = getBaseUrl();
 
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     throw new Error("Editing GPX tracks is only available while online.");
   }
 
@@ -228,7 +227,7 @@ export async function createRouteWithGpx(
   const API_BASE = getBaseUrl();
 
   // OFFLINE: GPX upload is not supported (matches old offline gpx.js 501 semantics)
-  if (API_BASE === OFFLINE_API_BASE) {
+  if (isOfflineBase(API_BASE)) {
     throw new Error(
       "GPX upload is not supported in offline mode. Please switch to online to upload tracks."
     );
@@ -250,7 +249,7 @@ export async function fetchRouteDetail(
   const base = getBaseUrl();
 
   // OFFLINE → SQLite
-  if (base === OFFLINE_API_BASE) {
+  if (isOfflineBase(base)) {
     const { route, gpx } = await getRouteDetailOffline(id, {
       includeGpx: options?.includeGpx ?? false,
     });

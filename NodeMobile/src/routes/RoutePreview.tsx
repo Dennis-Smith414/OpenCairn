@@ -77,7 +77,7 @@ export const RoutePreview: React.FC<Props> = ({ routeId }) => {
   const points = coords
     .map(([lng, lat]) => {
       const x = ((lng - minLng) / lngSpan) * width;
-      const y = height - ((lat - minLat) / latSpan) * height; /
+      const y = height - ((lat - minLat) / latSpan) * height;
       return `${x},${y}`;
     })
     .join(" ");
