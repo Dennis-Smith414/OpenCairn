@@ -7,8 +7,12 @@ import {
   Axis1D,
   createKalmanEstimator,
 } from "../src/utils/kalmanLocation";
+import { approxDistanceMeters } from "../src/utils/locationSmoothing";
 
 const origin: Axis1D = { pos: 0, vel: 0, varPos: 25, varVel: 100, covPosVel: 0 };
+
+type Point = { lat: number; lng: number };
+const dist = (a: Point, b: Point) => approxDistanceMeters(a.lat - b.lat, a.lng - b.lng, a.lat);
 
 describe("clamp", () => {
   test("clamps below min and above max", () => {
@@ -118,6 +122,31 @@ describe("createKalmanEstimator — first fix", () => {
     const r = est.onFix(50.0, 10.0, 0, 8, 3000);
     expect(r.lat).toBe(50.0);
     expect(r.lng).toBe(10.0);
+  });
+});
+
+describe("createKalmanEstimator — convergence", () => {
+  test("a stationary receiver converges on the true point", () => {
+    const est = createKalmanEstimator();
+    const truth: Point = { lat: 43.08, lng: -87.88 };
+    let r!: { lat: number; lng: number };
+    for (let i = 0; i < 30; i++) {
+      // deterministic +-4 m alternating jitter
+      const jitter = (i % 2 ? 1 : -1) * 4 * 9e-6;
+      r = est.onFix(truth.lat + jitter, truth.lng, null, 5, 1000 + i * 1000);
+    }
+    expect(dist(r, truth)).toBeLessThan(3);
+  });
+});
+
+describe("createKalmanEstimator — outlier rejection", () => {
+  test("a single outlier does not drag the anchor its full distance", () => {
+    const est = createKalmanEstimator();
+    const truth: Point = { lat: 43.08, lng: -87.88 };
+    for (let i = 0; i < 10; i++) est.onFix(truth.lat, truth.lng, null, 5, 1000 + i * 1000);
+    const outlier: Point = { lat: truth.lat + 100 * 9e-6, lng: truth.lng }; // 100 m off
+    const r = est.onFix(outlier.lat, outlier.lng, null, 5, 11000);
+    expect(dist(r, truth)).toBeLessThan(dist(outlier, truth));
   });
 });
 

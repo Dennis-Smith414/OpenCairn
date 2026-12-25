@@ -5,6 +5,7 @@ import {
   headingFromVelocity,
   approxDistanceMeters,
   reconcileDamp,
+  shortestArcDeltaDeg,
 } from "../src/utils/locationSmoothing";
 
 describe("progress", () => {
@@ -47,6 +48,37 @@ describe("extrapolate", () => {
   test("zero velocity leaves the point where it is", () => {
     const p = extrapolate({ lat: 10, lng: 20 }, { vlat: 0, vlng: 0 }, 5000);
     expect(p).toEqual({ lat: 10, lng: 20 });
+  });
+});
+
+describe("shortestArcDeltaDeg", () => {
+  // The sign matters: 350 -> 10 must be +20 forwards, not -340 the long way
+  // round, or the heading easing unwinds through every intermediate bearing.
+  test.each([
+    [350, 10, 20],
+    [10, 350, -20],
+    [90, 90, 0],
+    [0, 90, 90],
+    [90, 0, -90],
+  ])("%d -> %d is %d", (from, to, expected) => {
+    expect(shortestArcDeltaDeg(from, to)).toBeCloseTo(expected, 6);
+  });
+
+  // Exactly half a turn is equidistant both ways, so the sign is arbitrary —
+  // only the magnitude is defined. (This implementation happens to return -180.)
+  test("a half turn has magnitude 180, either sign", () => {
+    expect(Math.abs(shortestArcDeltaDeg(0, 180))).toBeCloseTo(180, 6);
+    expect(Math.abs(shortestArcDeltaDeg(180, 0))).toBeCloseTo(180, 6);
+  });
+
+  test("always within [-180, 180]", () => {
+    for (let from = 0; from < 360; from += 7) {
+      for (let to = 0; to < 360; to += 11) {
+        const d = shortestArcDeltaDeg(from, to);
+        expect(d).toBeGreaterThanOrEqual(-180);
+        expect(d).toBeLessThanOrEqual(180);
+      }
+    }
   });
 });
 

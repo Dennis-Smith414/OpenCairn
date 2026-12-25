@@ -19,6 +19,7 @@ module.exports = {
   testPathIgnorePatterns: [
     '<rootDir>/node_modules/',
     '<rootDir>/__tests__/setup.js',
+    '<rootDir>/__tests__/helpers/',         // shared fixtures, not suites
     '<rootDir>/e2e/',                      // Detox specs run only via `npx detox test`
     '<rootDir>/__tests__/report.test.js',
   ],
