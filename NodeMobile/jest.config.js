@@ -1,6 +1,11 @@
+const path = require('path');
+
 module.exports = {
   preset: 'react-native',
-  testEnvironment: 'node',
+  testEnvironment: 'allure-jest/node',
+  testEnvironmentOptions: {
+    resultsDir: path.join(__dirname, 'allure-results'),
+  },
   globalSetup: './jest.globalSetup.js',
 
   // Ignore Android build outputs and the packaged nodejs-assets copy

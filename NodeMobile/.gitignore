@@ -82,3 +82,5 @@ android/bulid/
 # test output
 /artifacts
 /reports
+/allure-results
+/allure-report

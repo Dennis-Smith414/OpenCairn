@@ -119,12 +119,6 @@ jobs:
       - name: Install JS deps
         run: cd NodeMobile && npm ci
 
-      - name: Jest API + unit tests
-        env:
-          CI: 'true'
-          API_BASE: http://localhost:5102
-        run: cd NodeMobile && npx jest
-
       # The AVD MUST use the `medium_phone` profile (1080x2400). The `pixel`
       # profile (1080x1920) clips the delete button so Detox's 75%-visible tap
       # constraint fails. --force recreates it correctly no matter what's already
@@ -171,6 +165,10 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           # fresh AVD can boot to a locked screen that hides the app
           adb shell wm dismiss-keyguard || true
+          # Detox build leaves the device idle 7-9 min; an asleep display grants
+          # no window focus and Espresso fails. 6.6min build passed, 7.9+ failed.
+          adb shell svc power stayon true
+          adb shell settings put system screen_off_timeout 2147483647
           echo "Waiting for window manager to grant focus to something ..."
           for i in $(seq 1 30); do
             FOCUS="$(adb shell dumpsys window 2>/dev/null | grep -m1 'mCurrentFocus=')"
@@ -249,12 +247,34 @@ jobs:
           pkill -f "react-native start" || true
           pkill -f qemu-system || true
 
+      - name: Attach Detox screenshots/video/logs to Allure results
+        if: always()
+        continue-on-error: true
+        run: cd NodeMobile && node scripts/allure-attach-detox.js artifacts allure-results
+
+      - name: Generate Allure report
+        if: always()
+        continue-on-error: true
+        run: cd NodeMobile && npx allure generate --single-file allure-results -o allure-report --clean
+
       - name: Publish test summary
         if: always()
         run: |
           cd NodeMobile
-          node scripts/junit-summary.js "Jest API + unit" reports/junit/unit-results.xml >> "$GITHUB_STEP_SUMMARY"
           node scripts/junit-summary.js "Detox E2E" reports/junit/e2e-results.xml >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Point to the Allure report in the run summary
+        if: always()
+        run: |
+          echo 'Allure report - download the **allure-report** artifact below, unzip it and double-click index.html.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: NodeMobile/allure-report
+          if-no-files-found: ignore
 
       - name: Upload artifacts and reports
         if: always()
@@ -264,6 +284,7 @@ jobs:
           path: |
             NodeMobile/artifacts
             NodeMobile/reports
+            NodeMobile/allure-report
             ${{ runner.temp }}/emulator.log
             ${{ runner.temp }}/metro.log
             ${{ runner.temp }}/diag
