@@ -7,6 +7,7 @@ import {
   updateWaypointOffline,
   deleteWaypointOffline,
 } from "../offline/routes/waypoints";
+import type { OfflineWaypointRow } from "../offline/types";
 
 export interface Waypoint {
   id?: number;
@@ -22,6 +23,32 @@ export interface Waypoint {
   created_at?: string;
   updated_at?: string;
   rating?: number;
+}
+
+/**
+ * SQLite stores absent values as NULL, the API returns them as undefined. Without
+ * this the two modes disagree on `x === undefined` checks, which is what the old
+ * `as unknown as Waypoint` casts were hiding. sync_status is local-only and is
+ * deliberately not carried across.
+ */
+function waypointFromOfflineRow(
+  row: OfflineWaypointRow & { route_name?: string }
+): Waypoint {
+  return {
+    id: row.id,
+    route_id: row.route_id,
+    route_name: row.route_name,
+    user_id: row.user_id ?? undefined,
+    username: row.username ?? undefined,
+    name: row.name,
+    description: row.description,
+    lat: row.lat,
+    lon: row.lon,
+    type: row.type ?? undefined,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    rating: row.rating ?? undefined,
+  };
 }
 
 /* ---------- MODE DETECTION + JWT HELPERS ---------- */
@@ -60,7 +87,7 @@ export async function fetchWaypoints(routeId: number): Promise<Waypoint[]> {
   // OFFLINE → SQLite
   if (isOfflineBase(API_BASE)) {
     const rows = await fetchWaypointsByRouteOffline(routeId);
-    return rows as unknown as Waypoint[];
+    return rows.map(waypointFromOfflineRow);
   }
 
   // ONLINE → HTTP
@@ -83,7 +110,7 @@ export async function fetchWaypoint(id: number): Promise<Waypoint> {
   // OFFLINE → SQLite
   if (isOfflineBase(API_BASE)) {
     const wp = await fetchWaypointOffline(id);
-    return wp as unknown as Waypoint;
+    return waypointFromOfflineRow(wp);
   }
 
   // ONLINE → HTTP
@@ -126,7 +153,7 @@ export async function createWaypoint(
       type: waypoint.type ?? "generic",
     });
 
-    return created as unknown as Waypoint;
+    return waypointFromOfflineRow(created);
   }
 
   // ONLINE → HTTP
@@ -216,7 +243,7 @@ export async function updateWaypoint(
       type: payload.type,
     });
 
-    return updated as unknown as Waypoint;
+    return waypointFromOfflineRow(updated);
   }
 
   // ONLINE → HTTP
